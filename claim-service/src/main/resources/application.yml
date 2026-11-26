@@ -67,6 +67,11 @@ resilience4j:
         ignore-exceptions:
           - io.github.resilience4j.circuitbreaker.CallNotPermittedException
 
+security:
+  jwt:
+    jwk-set-uri: ${AUTH_JWKS_URI:http://localhost:8081/api/auth/jwks}
+    issuer: ${AUTH_ISSUER:praxis-abrechnung-auth}
+
 management:
   endpoints:
     web:

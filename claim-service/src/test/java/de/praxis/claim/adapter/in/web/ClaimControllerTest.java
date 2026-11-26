@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -25,13 +26,17 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static de.praxis.claim.support.TestJwts.admin;
+import static de.praxis.claim.support.TestJwts.practice;
+import static de.praxis.claim.support.TestJwts.reviewer;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ClaimController.class)
-@Import(CurrentActorResolver.class)
+@Import({CurrentActorResolver.class, SecurityConfig.class})
 class ClaimControllerTest {
 
     @Autowired
@@ -47,6 +52,8 @@ class ClaimControllerTest {
     private DecideClaimUseCase decideClaim;
     @MockitoBean
     private ClaimQueryUseCase queries;
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     @Test
     void createReturns201WithLocation() throws Exception {
@@ -108,8 +115,7 @@ class ClaimControllerTest {
     void invalidTransitionReturns409() throws Exception {
         given(decideClaim.decide(any())).willThrow(new InvalidStatusTransitionException("already decided"));
 
-        mvc.perform(post("/api/claims/{id}/decision", UUID.randomUUID())
-                        .header("X-User-Id", "pruefer1").header("X-User-Role", "REVIEWER")
+        mvc.perform(post("/api/claims/{id}/decision", UUID.randomUUID()).with(reviewer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"decision": "APPROVED"}
@@ -118,7 +124,37 @@ class ClaimControllerTest {
                 .andExpect(jsonPath("$.type").value("https://praxis-abrechnung.example/problems/invalid-state"));
     }
 
+    @Test
+    void requestWithoutTokenIs401() throws Exception {
+        mvc.perform(get("/api/claims"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("Content-Type", "application/problem+json"));
+    }
+
+    @Test
+    void practiceCannotDecide() throws Exception {
+        mvc.perform(post("/api/claims/{id}/decision", UUID.randomUUID()).with(practice())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"decision\": \"APPROVED\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void reviewerCannotCreateOrSubmit() throws Exception {
+        mvc.perform(post("/api/claims").with(reviewer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"quarter\": \"2026-Q4\", \"patientPseudonym\": \"PSN-4711-AB\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/claims/{id}/submit", UUID.randomUUID()).with(reviewer())
+                        .header("Idempotency-Key", "key-12345"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void adminHasNoAccessToClaims() throws Exception {
+        mvc.perform(get("/api/claims").with(admin())).andExpect(status().isForbidden());
+    }
+
     private static MockHttpServletRequestBuilder asPractice(MockHttpServletRequestBuilder request) {
-        return request.header("X-User-Id", "praxis1").header("X-User-Role", "PRACTICE");
+        return request.with(practice());
     }
 }

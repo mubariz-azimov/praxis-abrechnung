@@ -1,0 +1,49 @@
+server:
+  port: 8081
+  shutdown: graceful
+
+spring:
+  application:
+    name: auth-service
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/auth_db}
+    username: ${DB_USERNAME:auth}
+    password: ${DB_PASSWORD:auth}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+
+auth:
+  issuer: ${AUTH_ISSUER:praxis-abrechnung-auth}
+  access-token-ttl: 5m
+  refresh-token-ttl: 8h
+  cookie:
+    name: refresh_token
+    path: /api/auth
+    secure: ${AUTH_COOKIE_SECURE:true}
+  # PEM keys come from the environment / a Kubernetes Secret. Empty = generate (local demo only).
+  private-key-pem: ${AUTH_PRIVATE_KEY_PEM:}
+  public-key-pem: ${AUTH_PUBLIC_KEY_PEM:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{trace_id:-},%X{span_id:-}]"

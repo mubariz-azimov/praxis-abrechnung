@@ -75,6 +75,50 @@ services:
       - "8025:8025"
       - "1025:1025"
 
+  auth-service:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    environment:
+      <<: *java-env
+      DB_URL: jdbc:postgresql://postgres:5432/auth_db
+      DB_USERNAME: auth
+      DB_PASSWORD: ${AUTH_DB_PASSWORD:-auth-demo}
+      # Optional: AUTH_PRIVATE_KEY_PEM / AUTH_PUBLIC_KEY_PEM from .env; otherwise a key is generated at startup.
+      AUTH_PRIVATE_KEY_PEM: ${AUTH_PRIVATE_KEY_PEM:-}
+      AUTH_PUBLIC_KEY_PEM: ${AUTH_PUBLIC_KEY_PEM:-}
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health/readiness || exit 1"]
+      interval: 10s
+      retries: 30
+
+  api-gateway:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    environment:
+      <<: *java-env
+      REDIS_HOST: redis
+      AUTH_SERVICE_URL: http://auth-service:8081
+      CATALOG_SERVICE_URL: http://catalog-service:8082
+      CLAIM_SERVICE_URL: http://claim-service:8083
+      AUTH_JWKS_URI: http://auth-service:8081/api/auth/jwks
+    ports:
+      - "8080:8080"
+    depends_on:
+      redis: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health/readiness || exit 1"]
+      interval: 10s
+      retries: 30
+
   catalog-service:
     <<: *java-service
     build:
@@ -87,6 +131,7 @@ services:
       DB_PASSWORD: ${CATALOG_DB_PASSWORD:-catalog-demo}
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      AUTH_JWKS_URI: http://auth-service:8081/api/auth/jwks
     ports:
       - "8082:8082"
     depends_on:
@@ -110,6 +155,7 @@ services:
       DB_PASSWORD: ${CLAIM_DB_PASSWORD:-claim-demo}
       CATALOG_BASE_URL: http://catalog-service:8082
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      AUTH_JWKS_URI: http://auth-service:8081/api/auth/jwks
     ports:
       - "8083:8083"
     depends_on:

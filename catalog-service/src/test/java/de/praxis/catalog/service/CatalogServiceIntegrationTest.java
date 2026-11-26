@@ -4,22 +4,21 @@ import de.praxis.catalog.support.InfrastructureTestcontainers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@SpringBootTest
 @Import(InfrastructureTestcontainers.class)
 class CatalogServiceIntegrationTest {
 
     @Autowired
     private CatalogService catalogService;
     @Autowired
-    private CacheManager cacheManager;
+    private JdbcTemplate jdbc;
 
     @Test
     void createThenUpdateIncrementsVersion() {
@@ -33,15 +32,14 @@ class CatalogServiceIntegrationTest {
     }
 
     @Test
-    void readIsCachedAndUpdateEvictsAfterCommit() {
+    void readIsServedFromCacheUntilAnUpdateEvictsIt() {
         catalogService.upsert(command("40200", 500));
-        Cache cache = cacheManager.getCache(CatalogService.ITEM_CACHE);
+        catalogService.findByCode("40200"); // cache miss: loads from the database and fills the cache
 
-        CatalogItemView first = catalogService.findByCode("40200");
-        assertThat(cache.get("40200")).isNotNull().extracting(Cache.ValueWrapper::get).isEqualTo(first);
+        jdbc.update("update catalog_item set price_cents = 999 where code = '40200'"); // bypasses the service
+        assertThat(catalogService.findByCode("40200").priceCents()).isEqualTo(500); // still the cached value
 
-        catalogService.upsert(command("40200", 700));
-        assertThat(cache.get("40200")).isNull();
+        catalogService.upsert(command("40200", 700)); // evicts after commit
         assertThat(catalogService.findByCode("40200").priceCents()).isEqualTo(700);
     }
 

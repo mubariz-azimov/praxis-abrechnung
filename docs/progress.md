@@ -5,7 +5,7 @@
 | 0 | Dokumentation: Anforderungen, Modell, Architektur, API, Daten, ADRs, Tests, Betrieb | erledigt |
 | 1 | claim-service (Domäne, hexagonal), catalog-service, PostgreSQL, Redis, Compose | erledigt |
 | 2 | Kafka, Outbox, Replikat, Feign-Fallback, notification-service | erledigt |
-| 3 | auth-service, api-gateway, Security | offen |
+| 3 | auth-service, api-gateway, Security | erledigt |
 | 4 | Frontend | offen |
 | 5 | Observability, CI/CD | offen |
 | 6 | Kubernetes, Konzept-Landkarte, Demo-Skript, README | offen |
@@ -48,4 +48,18 @@
 - `docker compose up`: Replikat wird beim Start aus dem Topic aufgebaut; Einreichen → Ablehnen → E-Mail in Mailpit.
 
 **Offen**
-- Aufrufer-Identität weiterhin aus Demo-Headern (Phase 3).
+- Aufrufer-Identität weiterhin aus Demo-Headern (in Phase 3 erledigt).
+
+## Phase 3 – Sicherheit und Gateway
+
+**Erledigt**
+- auth-service: Login (BCrypt), Access-Token JWT RS256 (5 min, Claims `sub`, `roles`, `email`, `iss`), JWKS unter `/api/auth/jwks`, Refresh-Token (256 Bit, nur SHA-256-Hash gespeichert, 8 h) im Cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/auth`, Rotation bei jeder Nutzung, Reuse Detection sperrt die Familie (Zeilensperre gegen parallele Refreshs, `noRollbackFor`), Logout. Schlüssel aus Umgebung oder beim Start erzeugt. Demo-Benutzer per Flyway.
+- api-gateway (Spring Cloud Gateway, WebFlux): Routen per DNS-Namen, JWT-Prüfung inkl. Issuer, Rate Limit pro Benutzer (Redis Token Bucket, anonym pro IP), CORS nur für das Frontend.
+- catalog- und claim-service als Resource Server mit Rollenregeln (Defense in Depth), 401/403 als ProblemDetail. Demo-Header-Resolver durch JWT ersetzt. Feign leitet das Token weiter; der Virtual-Thread-Executor übernimmt den SecurityContext (`DelegatingSecurityContextExecutorService`).
+- **Fehler gefunden und behoben:** Spring Data Redis 4 schreibt und löscht Cache-Einträge standardmäßig asynchron. Ein Lesezugriff direkt nach einer Katalogänderung lieferte gelegentlich den alten Preis. Lösung: `RedisCacheWriter` mit `immediateWrites(true)`; der Cache-Test prüft jetzt das Verhalten statt Interna (8 von 8 Läufen grün, vorher ca. 1 von 6 rot).
+
+**Geprüft**
+- `./mvnw verify`: 114 Tests grün. Neu: Login liefert per JWKS prüfbares RS256-Token und korrektes Cookie, falsches Passwort → 401, Rotation, Reuse → ganze Familie gesperrt, Logout; Gateway: ohne Token 401, gültiges Token wird weitergereicht, fremder Issuer 401, Rate Limit 429, CORS-Preflight erlaubt/abgelehnt; Rollen: Praxis darf nicht entscheiden, Prüfer nicht anlegen/einreichen, Admin keine Abrechnungen, nur Admin ändert den Katalog.
+- `docker compose up`: kompletter Ablauf über das Gateway mit echten Tokens; neue Katalogposition wird beim Einreichen per Feign-Fallback (mit weitergeleitetem Token) gefunden; Refresh per Cookie.
+
+**Demo-Benutzer (nur lokal):** `praxis1` / `praxis1-demo`, `pruefer1` / `pruefer1-demo`, `admin` / `admin-demo`.

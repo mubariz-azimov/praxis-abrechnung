@@ -40,6 +40,11 @@ catalog:
     relay-batch-size: 50
     send-timeout: 5s
 
+security:
+  jwt:
+    jwk-set-uri: ${AUTH_JWKS_URI:http://localhost:8081/api/auth/jwks}
+    issuer: ${AUTH_ISSUER:praxis-abrechnung-auth}
+
 management:
   endpoints:
     web:

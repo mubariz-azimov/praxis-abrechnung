@@ -45,7 +45,7 @@ import static de.praxis.claim.domain.TestClaims.entry;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE,
+@SpringBootTest(
         properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 @Import(IntegrationTestcontainers.class)
 class ClaimPersistenceIntegrationTest {

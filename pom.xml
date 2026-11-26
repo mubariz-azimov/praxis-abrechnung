@@ -23,6 +23,8 @@
         <module>catalog-service</module>
         <module>claim-service</module>
         <module>notification-service</module>
+        <module>auth-service</module>
+        <module>api-gateway</module>
     </modules>
 
     <properties>

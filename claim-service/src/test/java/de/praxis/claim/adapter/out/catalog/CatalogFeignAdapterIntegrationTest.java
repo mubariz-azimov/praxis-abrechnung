@@ -5,6 +5,7 @@ import de.praxis.claim.application.port.CatalogUnavailableException;
 import de.praxis.claim.application.port.out.CatalogRemotePort;
 import de.praxis.claim.domain.ServiceCode;
 import de.praxis.claim.support.IntegrationTestcontainers;
+import de.praxis.claim.support.TestJwts;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import de.praxis.claim.application.port.in.Actor;
@@ -137,7 +138,7 @@ class CatalogFeignAdapterIntegrationTest {
 
         mvc.perform(post("/api/claims/{id}/submit", claim.id().value())
                         .header("Idempotency-Key", "key-" + UUID.randomUUID())
-                        .header("X-User-Id", practice.id()).header("X-User-Role", "PRACTICE"))
+                        .with(TestJwts.as(practice.id(), "PRACTICE")))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(header().string("Retry-After", "30"));
     }
