@@ -1,0 +1,43 @@
+server:
+  port: 8083
+  shutdown: graceful
+
+spring:
+  application:
+    name: claim-service
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/claim_db}
+    username: ${DB_USERNAME:claim}
+    password: ${DB_PASSWORD:claim}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+
+claim:
+  catalog:
+    base-url: ${CATALOG_BASE_URL:http://localhost:8082}
+  messaging:
+    claim-decided-topic: claim.decided
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{trace_id:-},%X{span_id:-}]"

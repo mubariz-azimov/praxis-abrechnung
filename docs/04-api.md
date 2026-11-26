@@ -74,7 +74,6 @@ Alle Services antworten im Fehlerfall mit `Content-Type: application/problem+jso
   "title": "Plausibility check failed",
   "status": 422,
   "detail": "2 rule(s) violated",
-  "instance": "/api/claims/3b0e…/submit",
   "violations": [
     { "rule": "DATE_OUTSIDE_QUARTER", "itemId": "…", "message": "Treatment date 2026-09-30 is outside quarter 2026-Q4" }
   ]

@@ -16,7 +16,7 @@ erDiagram
         varchar patient_pseudonym
         varchar quarter
         varchar status
-        timestamptz submitted_at
+        timestamptz created_at
         bigint version
     }
     claim_item {
@@ -64,8 +64,8 @@ erDiagram
 
 | Index | Warum |
 | --- | --- |
-| `claim(status, submitted_at)` | Prüferliste: Filter nach Status, sortiert nach Einreichung |
-| `claim(practice_id, id)` | Praxisliste: nur eigene Abrechnungen |
+| `claim(status, created_at desc)` | Prüferliste: Filter nach Status, neueste zuerst |
+| `claim(practice_id, created_at desc)` | Praxisliste: nur eigene Abrechnungen, neueste zuerst |
 | `claim_item(claim_id)`, `claim_status_history(claim_id)` | Nachladen der Kinder per `IN (…)`; PostgreSQL legt für Fremdschlüssel keinen Index automatisch an |
 | `outbox_event(created_at) WHERE published_at IS NULL` | Partieller Index: Der Relay sucht nur unveröffentlichte Zeilen, der Index bleibt klein |
 

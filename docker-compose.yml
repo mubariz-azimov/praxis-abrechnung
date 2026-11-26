@@ -1,0 +1,82 @@
+# Local demo environment. All passwords below are DEMO VALUES for local use only.
+# Override them with a .env file (not committed) for anything beyond a laptop.
+name: praxis-abrechnung
+
+x-java-service: &java-service
+  restart: unless-stopped
+  environment: &java-env
+    SPRING_PROFILES_ACTIVE: docker
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres-demo}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:-auth-demo}
+      CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:-catalog-demo}
+      CLAIM_DB_PASSWORD: ${CLAIM_DB_PASSWORD:-claim-demo}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-notification-demo}
+    volumes:
+      - ./infra/postgres/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
+      - postgres-data:/var/lib/postgresql
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  catalog-service:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: catalog-service/Dockerfile
+    environment:
+      <<: *java-env
+      DB_URL: jdbc:postgresql://postgres:5432/catalog_db
+      DB_USERNAME: catalog
+      DB_PASSWORD: ${CATALOG_DB_PASSWORD:-catalog-demo}
+      REDIS_HOST: redis
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health/readiness || exit 1"]
+      interval: 10s
+      retries: 30
+
+  claim-service:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: claim-service/Dockerfile
+    environment:
+      <<: *java-env
+      DB_URL: jdbc:postgresql://postgres:5432/claim_db
+      DB_USERNAME: claim
+      DB_PASSWORD: ${CLAIM_DB_PASSWORD:-claim-demo}
+      CATALOG_BASE_URL: http://catalog-service:8082
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres: { condition: service_healthy }
+      catalog-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health/readiness || exit 1"]
+      interval: 10s
+      retries: 30
+
+volumes:
+  postgres-data:
