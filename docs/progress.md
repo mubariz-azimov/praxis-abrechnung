@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | 0 | Dokumentation: Anforderungen, Modell, Architektur, API, Daten, ADRs, Tests, Betrieb | erledigt |
 | 1 | claim-service (Domäne, hexagonal), catalog-service, PostgreSQL, Redis, Compose | erledigt |
-| 2 | Kafka, Outbox, Replikat, Feign-Fallback, notification-service | offen |
+| 2 | Kafka, Outbox, Replikat, Feign-Fallback, notification-service | erledigt |
 | 3 | auth-service, api-gateway, Security | offen |
 | 4 | Frontend | offen |
 | 5 | Observability, CI/CD | offen |
@@ -34,3 +34,18 @@
 **Offen / temporär**
 - claim-service liest den Katalog noch synchron per `RestClient` (`CatalogRestAdapter`); ersetzt in Phase 2 durch Replikat + Feign.
 - Aufrufer-Identität kommt noch aus Demo-Headern (`X-User-Id`, `X-User-Role`); ersetzt in Phase 3 durch JWT.
+
+## Phase 2 – Asynchrone Kommunikation
+
+**Erledigt**
+- Kafka 4.4 (KRaft, ein Broker), Kafka UI, Mailpit in `docker-compose.yml`. Topics deklarieren die besitzenden Services als `NewTopic`-Beans; `catalog.item-changed` ist log-kompaktiert.
+- Outbox-Relay in catalog- und claim-service (`FOR UPDATE SKIP LOCKED`, at-least-once, `traceparent` wird gespeichert und beim Senden fortgesetzt). Seed-Katalog wird per Migration einmal in die Outbox geschrieben.
+- claim-service: Kafka-Listener als Anti-Corruption Layer, Replikat `catalog_item_replica` mit Versionsprüfung, Lookup „Replikat zuerst, dann Feign“, Feign mit Resilience4j (Retry 3× exponentiell, Circuit Breaker, Timeouts, Fallback → 503 + `Retry-After`), Regelprüfung auf injiziertem Virtual-Thread-Executor. Temporärer `CatalogRestAdapter` entfernt.
+- notification-service: idempotenter Consumer (`processed_event`, `Persistable.isNew()=true`), Mail an Mailpit, `DefaultErrorHandler` mit exponentiellem Backoff (3 Retries), danach `claim.decided.DLT`; Giftnachrichten ohne Retry ins DLT; DLT-Listener protokolliert und speichert in `dead_letter_event` (Fehler, Versuche, Zeitpunkt).
+
+**Geprüft**
+- `./mvnw verify`: 97 Tests grün. Neu: Outbox → Kafka (beide Producer, Key = Aggregat-ID), Topic ist `compact`, Replikat übernimmt nur neuere Versionen und ignoriert unbekannte Felder, WireMock: 404 zählt nicht als Fehler, 500 → 3 Versuche, Timeout, offener Circuit ruft den Katalog nicht mehr auf, HTTP 503 mit `Retry-After`; Duplikat → genau eine Mail, Giftnachricht → DLT (1 Versuch), Mailausfall → DLT (4 Versuche).
+- `docker compose up`: Replikat wird beim Start aus dem Topic aufgebaut; Einreichen → Ablehnen → E-Mail in Mailpit.
+
+**Offen**
+- Aufrufer-Identität weiterhin aus Demo-Headern (Phase 3).

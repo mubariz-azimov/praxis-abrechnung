@@ -7,6 +7,8 @@ import org.springframework.context.annotation.Configuration;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @Configuration
 class ApplicationConfig {
@@ -19,5 +21,11 @@ class ApplicationConfig {
     @Bean
     List<PlausibilityRule> plausibilityRules() {
         return PlausibilityRules.all();
+    }
+
+    /** One virtual thread per task: cheap to create, no pool to size, ideal for blocking I/O. */
+    @Bean(destroyMethod = "close")
+    ExecutorService plausibilityExecutor() {
+        return Executors.newVirtualThreadPerTaskExecutor();
     }
 }

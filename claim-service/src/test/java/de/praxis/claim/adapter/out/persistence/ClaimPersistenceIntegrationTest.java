@@ -17,7 +17,7 @@ import de.praxis.claim.domain.ClaimId;
 import de.praxis.claim.domain.ClaimStatus;
 import de.praxis.claim.domain.Decision;
 import de.praxis.claim.domain.TestClaims;
-import de.praxis.claim.support.PostgresTestcontainer;
+import de.praxis.claim.support.IntegrationTestcontainers;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
@@ -47,7 +47,7 @@ import static org.mockito.BDDMockito.given;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE,
         properties = "spring.jpa.properties.hibernate.generate_statistics=true")
-@Import(PostgresTestcontainer.class)
+@Import(IntegrationTestcontainers.class)
 class ClaimPersistenceIntegrationTest {
 
     private static final Actor REVIEWER = new Actor("pruefer1", "pruefer1@example.invalid", ActorRole.REVIEWER);

@@ -38,8 +38,9 @@ class OutboxClaimEventPublisher implements ClaimEventPublisher {
                 event.decision().name(), event.reason(), event.totalAmount().cents(), event.decidedAt());
         var envelope = new EventEnvelope(UUID.randomUUID(), ClaimDecidedPayload.EVENT_TYPE,
                 ClaimDecidedPayload.SCHEMA_VERSION, event.decidedAt(), payload);
+        // Key = claimId (partition key per aggregate, keeps the order of one claim's events).
         outbox.save(new OutboxEventEntity(envelope.eventId(), event.claimId().toString(),
                 properties.claimDecidedTopic(), envelope.eventType(), jsonMapper.writeValueAsString(envelope),
-                null, event.decidedAt()));
+                TraceContext.currentTraceparent(), event.decidedAt()));
     }
 }

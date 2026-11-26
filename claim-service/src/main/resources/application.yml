@@ -21,12 +21,51 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    producer:
+      acks: all
+    consumer:
+      # A new consumer group reads the compacted topic from the start and rebuilds the replica.
+      auto-offset-reset: earliest
+  cloud:
+    openfeign:
+      client:
+        config:
+          catalog-service:
+            connect-timeout: 1000
+            read-timeout: 2000
 
 claim:
   catalog:
     base-url: ${CATALOG_BASE_URL:http://localhost:8082}
   messaging:
     claim-decided-topic: claim.decided
+    catalog-item-changed-topic: catalog.item-changed
+    topic-partitions: 3
+    relay-interval: 500ms
+    relay-batch-size: 50
+    send-timeout: 5s
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      catalog:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 2
+  retry:
+    instances:
+      catalog:
+        max-attempts: 3
+        wait-duration: 200ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        ignore-exceptions:
+          - io.github.resilience4j.circuitbreaker.CallNotPermittedException
 
 management:
   endpoints:

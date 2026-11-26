@@ -13,12 +13,15 @@ import de.praxis.claim.domain.TestClaims;
 import de.praxis.claim.domain.rule.PlausibilityRules;
 import de.praxis.claim.domain.rule.RuleViolation;
 import de.praxis.claim.domain.rule.TreatmentDateInQuarterRule;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import static de.praxis.claim.domain.TestClaims.CODE_03000;
 import static de.praxis.claim.domain.TestClaims.CODE_03230;
@@ -36,11 +39,13 @@ class SubmitClaimServiceTest {
             .with(entry(CODE_03000, 1234, 1))
             .with(entry(CODE_03230, 1450, 4));
     private final Fakes.InMemoryIdempotencyStore idempotencyStore = new Fakes.InMemoryIdempotencyStore();
+    private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
     private SubmitClaimService service;
 
     @BeforeEach
     void setUp() {
-        var plausibility = new PlausibilityCheckService(new CatalogLookupService(catalog), PlausibilityRules.all());
+        var lookup = new CatalogLookupService(new Fakes.InMemoryCatalogReplica(), catalog);
+        var plausibility = new PlausibilityCheckService(lookup, PlausibilityRules.all(), executor);
         service = new SubmitClaimService(repository, new ClaimLoader(repository), idempotencyStore, plausibility,
                 Clock.fixed(TestClaims.NOW, ZoneOffset.UTC));
     }
@@ -100,6 +105,11 @@ class SubmitClaimServiceTest {
 
         assertThatThrownBy(() -> service.submit(new SubmitClaimCommand(PRACTICE, draft.id(), "key-0005")))
                 .isInstanceOf(CatalogUnavailableException.class);
+    }
+
+    @AfterEach
+    void tearDown() {
+        executor.close();
     }
 
     private Claim stored(Claim claim) {

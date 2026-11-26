@@ -15,7 +15,6 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -23,31 +22,33 @@ import java.util.stream.Collectors;
  * Runs the plausibility check on virtual threads: first the catalogue lookups per code (I/O-bound,
  * this is where parallelism pays off), then the rules. The rules are cheap and CPU-bound; running
  * them in parallel only shows the pattern for rules that might call other systems later.
+ * The executor is a virtual-thread-per-task executor defined in the config package.
  */
 @Component
 class PlausibilityCheckService {
 
     private final CatalogLookupService catalogLookup;
     private final List<PlausibilityRule> rules;
+    private final ExecutorService executor;
 
-    PlausibilityCheckService(CatalogLookupService catalogLookup, List<PlausibilityRule> rules) {
+    PlausibilityCheckService(CatalogLookupService catalogLookup, List<PlausibilityRule> rules,
+                             ExecutorService executor) {
         this.catalogLookup = catalogLookup;
         this.rules = List.copyOf(rules);
+        this.executor = executor;
     }
 
     /** @return the catalogue snapshot used for the check, so prices can be frozen from the same data */
     CatalogSnapshot check(Claim claim) {
-        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            CatalogSnapshot catalog = loadCatalog(claim, executor);
-            List<RuleViolation> violations = evaluateRules(claim, catalog, executor);
-            if (!violations.isEmpty()) {
-                throw new PlausibilityViolationException(violations);
-            }
-            return catalog;
+        CatalogSnapshot catalog = loadCatalog(claim);
+        List<RuleViolation> violations = evaluateRules(claim, catalog);
+        if (!violations.isEmpty()) {
+            throw new PlausibilityViolationException(violations);
         }
+        return catalog;
     }
 
-    private CatalogSnapshot loadCatalog(Claim claim, ExecutorService executor) {
+    private CatalogSnapshot loadCatalog(Claim claim) {
         Map<ServiceCode, CompletableFuture<Optional<CatalogEntry>>> lookups = claim.distinctCodes().stream()
                 .collect(Collectors.toMap(Function.identity(),
                         code -> CompletableFuture.supplyAsync(() -> catalogLookup.find(code), executor)));
@@ -58,7 +59,7 @@ class PlausibilityCheckService {
         return new CatalogSnapshot(found);
     }
 
-    private List<RuleViolation> evaluateRules(Claim claim, CatalogSnapshot catalog, ExecutorService executor) {
+    private List<RuleViolation> evaluateRules(Claim claim, CatalogSnapshot catalog) {
         List<CompletableFuture<List<RuleViolation>>> results = rules.stream()
                 .map(rule -> CompletableFuture.supplyAsync(() -> rule.check(claim, catalog), executor))
                 .toList();

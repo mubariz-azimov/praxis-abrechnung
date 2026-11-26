@@ -12,6 +12,7 @@ Ein echtes System bräuchte mehr. Die Demo lässt Folgendes bewusst weg, damit j
 | HA-Datenbanken, Backups, Point-in-Time-Recovery | Infrastruktur-Thema, ein Container genügt. |
 | Secrets Manager (Vault, External Secrets) | K8s-Secrets und Umgebungsvariablen zeigen das Prinzip „keine Secrets im Repo“. |
 | Vollständiges DSGVO-Konzept (VVT, DSFA, Löschkonzept, Auskunft) | Gezeigt wird nur Datenminimierung per Pseudonym. |
+| Nicht-blockierende Retry-Topics (`@RetryableTopic`) | Blockierende Retries pausieren die Partition für ca. 7 s; bei wenig Last vertretbar und einfacher zu erklären. |
 | Outbox-Aufräumjob | Veröffentlichte Zeilen bleiben liegen; produktiv: Löschen nach N Tagen. |
 | Gnadenfrist bei Refresh-Token-Rotation | Gleichzeitige Refreshs aus zwei Tabs sperren die Familie (ADR-0006). |
 | `If-Match`/ETag für Lost-Update-Schutz über HTTP | Optimistic Locking schützt gleichzeitige Transaktionen; ein Versions-Header für „Stand beim Anzeigen“ wäre die nächste Stufe. |

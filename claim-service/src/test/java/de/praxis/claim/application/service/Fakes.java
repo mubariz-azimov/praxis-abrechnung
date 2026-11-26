@@ -2,6 +2,7 @@ package de.praxis.claim.application.service;
 
 import de.praxis.claim.application.port.PageResult;
 import de.praxis.claim.application.port.out.CatalogRemotePort;
+import de.praxis.claim.application.port.out.CatalogReplicaRepository;
 import de.praxis.claim.application.port.out.ClaimEventPublisher;
 import de.praxis.claim.application.port.out.ClaimFilter;
 import de.praxis.claim.application.port.out.ClaimRepository;
@@ -80,6 +81,22 @@ final class Fakes {
                 throw failure;
             }
             return Optional.ofNullable(entries.get(code));
+        }
+    }
+
+    static final class InMemoryCatalogReplica implements CatalogReplicaRepository {
+        private final Map<ServiceCode, CatalogEntry> entries = new ConcurrentHashMap<>();
+        int saves;
+
+        @Override
+        public Optional<CatalogEntry> find(ServiceCode code) {
+            return Optional.ofNullable(entries.get(code));
+        }
+
+        @Override
+        public void save(CatalogEntry entry) {
+            saves++;
+            entries.put(entry.code(), entry);
         }
     }
 

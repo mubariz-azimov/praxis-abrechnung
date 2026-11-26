@@ -1,5 +1,6 @@
 package de.praxis.catalog.service;
 
+import de.praxis.catalog.messaging.CatalogEventWriter;
 import de.praxis.catalog.persistence.CatalogItem;
 import de.praxis.catalog.persistence.CatalogItemRepository;
 import org.springframework.cache.annotation.CacheEvict;
@@ -15,9 +16,11 @@ public class CatalogService {
     public static final String ITEM_CACHE = "catalog-item";
 
     private final CatalogItemRepository repository;
+    private final CatalogEventWriter eventWriter;
 
-    public CatalogService(CatalogItemRepository repository) {
+    public CatalogService(CatalogItemRepository repository, CatalogEventWriter eventWriter) {
         this.repository = repository;
+        this.eventWriter = eventWriter;
     }
 
     @Transactional(readOnly = true)
@@ -34,7 +37,10 @@ public class CatalogService {
                 .orElseThrow(() -> new CatalogItemNotFoundException(code));
     }
 
-    /** The cache manager is transaction-aware, so the eviction happens only after a successful commit. */
+    /**
+     * Saves the item and writes the change event to the outbox in one transaction.
+     * The cache manager is transaction-aware, so the eviction happens only after a successful commit.
+     */
     @CacheEvict(cacheNames = ITEM_CACHE, key = "#command.code()")
     @Transactional
     public UpsertResult upsert(UpsertCatalogItemCommand command) {
@@ -46,6 +52,7 @@ public class CatalogService {
         item.update(command.description(), command.priceCents(), command.validFrom(), command.validTo(),
                 command.maxPerQuarter());
         CatalogItem saved = repository.saveAndFlush(item);
+        eventWriter.itemChanged(saved);
         return new UpsertResult(CatalogItemView.from(saved), existing.isEmpty());
     }
 }

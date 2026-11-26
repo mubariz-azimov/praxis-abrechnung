@@ -25,10 +25,20 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    producer:
+      acks: all
 
 catalog:
   cache:
     ttl: 10m
+  messaging:
+    item-changed-topic: catalog.item-changed
+    topic-partitions: 3
+    relay-interval: 500ms
+    relay-batch-size: 50
+    send-timeout: 5s
 
 management:
   endpoints:
