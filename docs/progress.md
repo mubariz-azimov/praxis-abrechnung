@@ -7,7 +7,7 @@
 | 2 | Kafka, Outbox, Replikat, Feign-Fallback, notification-service | erledigt |
 | 3 | auth-service, api-gateway, Security | erledigt |
 | 4 | Frontend | erledigt |
-| 5 | Observability, CI/CD | offen |
+| 5 | Observability, CI/CD | erledigt |
 | 6 | Kubernetes, Konzept-Landkarte, Demo-Skript, README | offen |
 
 ## Phase 0 – Dokumentation
@@ -78,3 +78,20 @@
 
 **Offen**
 - Ein manueller Klicktest im Browser steht aus (Browser-Automatisierung war in dieser Sitzung nicht verbunden).
+
+## Phase 5 – Observability und CI/CD
+
+**Erledigt**
+- OpenTelemetry Java Agent 2.34.0 in jedem Java-Image (von Maven Central, per `OTEL_SDK_DISABLED` schaltbar), `grafana/otel-lgtm` in Compose (Grafana auf Port 3001). Logs, Metriken und Traces per OTLP; Trace- und Span-ID in jeder Logzeile.
+- GitHub Actions `.github/workflows/ci.yml`: Build und Test pro Service (Matrix, inkl. Testcontainers), Frontend-Test und -Build, Images mit Commit-SHA-Tag, Trivy-Scan (nur CRITICAL bricht ab), Push nach GHCR nur auf `main`. Mit actionlint geprüft.
+- **Gefunden über den Trace:** ein überflüssiges `UPDATE claim_status_history` (Join-Spalte jetzt `updatable = false`) und ein `SELECT` vor jedem Outbox-Insert (`Persistable.isNew()`).
+- **Flaky Test behoben:** Der N+1-Test zählt Statements des ganzen Pools; seit Phase 2 lief der Outbox-Relay parallel. Relay startet jetzt erst nach einem Intervall, der Test setzt das Intervall auf 1 h.
+- **Trivy-Fund behoben:** kritische, bereits gefixte CVE in `brotli-libs` des nginx-Basisimages; das Frontend-Image installiert jetzt OS-Updates (`apk upgrade`).
+
+**Geprüft**
+- Ein Trace (Tempo-API) enthält: `api-gateway POST claim-service` → `claim-service POST /api/claims/{id}/decision` → SQL → `claim.decided publish` → `notification-service claim.decided process` → SQL. Der Outbox-Relay setzt den gespeicherten `traceparent` fort.
+- Trivy lokal: claim-service, api-gateway und frontend ohne CRITICAL.
+- `./mvnw verify` für claim- und catalog-service grün (98 Tests); Frontend-Tests grün.
+
+**Offen**
+- CI wurde noch nicht auf GitHub ausgeführt: `gh` ist auf diesem Rechner nicht angemeldet, das Repository existiert noch nicht.

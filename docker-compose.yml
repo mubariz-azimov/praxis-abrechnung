@@ -6,6 +6,13 @@ x-java-service: &java-service
   restart: unless-stopped
   environment: &java-env
     SPRING_PROFILES_ACTIVE: docker
+    # OpenTelemetry agent (baked into each image) exports logs, metrics and traces to otel-lgtm.
+    OTEL_SDK_DISABLED: "false"
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+    OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+    OTEL_TRACES_EXPORTER: otlp
+    OTEL_METRICS_EXPORTER: otlp
+    OTEL_LOGS_EXPORTER: otlp
 
 services:
   postgres:
@@ -68,6 +75,13 @@ services:
       - "8085:8080"
     depends_on:
       kafka: { condition: service_healthy }
+
+  otel-lgtm:
+    image: grafana/otel-lgtm:0.41.1
+    ports:
+      - "3001:3000"   # Grafana
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
 
   mailpit:
     image: axllent/mailpit:v1.29

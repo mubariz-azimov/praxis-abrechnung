@@ -49,13 +49,14 @@ class ClaimEntity {
     private Long version;
 
     // Owned (unidirectional) collections: a change increments the claim's version.
+    // updatable = false: the foreign key is written with the INSERT, no extra UPDATE afterwards.
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "claim_id", nullable = false)
+    @JoinColumn(name = "claim_id", nullable = false, updatable = false)
     @OrderBy("position")
     private List<ClaimItemEntity> items = new ArrayList<>();
 
     @OneToMany(cascade = CascadeType.ALL)
-    @JoinColumn(name = "claim_id", nullable = false)
+    @JoinColumn(name = "claim_id", nullable = false, updatable = false)
     @OrderBy("changedAt")
     private List<StatusChangeEntity> history = new ArrayList<>();
 

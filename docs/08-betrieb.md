@@ -44,12 +44,17 @@ Secrets stehen nie im Repository. Die Demo-Passwörter sind ausschließlich für
 
 Alle Services senden per OpenTelemetry Java Agent an `otel-lgtm`.
 
+Grafana: http://localhost:3001 (Datenquellen Tempo, Loki und Prometheus sind vorkonfiguriert).
+
 | Frage | Wo in Grafana |
 | --- | --- |
-| Was ist mit Request X passiert? | Explore → Tempo → Suche nach `service.name=api-gateway`, Trace öffnen. Ein Einreichen/Entscheiden zeigt Gateway → claim-service → Kafka → notification-service. |
+| Was ist mit Request X passiert? | Explore → Tempo → Search, Service `api-gateway`, Span `POST claim-service`. Eine Entscheidung zeigt in einem Trace: Gateway → claim-service (HTTP, SQL, Outbox) → `claim.decided publish` → notification-service (`claim.decided process`, SQL). |
+| Trace-ID aus einem Log | Jede Logzeile enthält `[service,traceId,spanId]`, z. B. `docker compose logs notification-service`. Die ID in Tempo suchen. |
 | Logs zu einem Trace | Im Trace „Logs for this span“ oder Explore → Loki: `{service_name="claim-service"} |= "<trace_id>"` |
 | Fehlerrate, Latenz | Explore → Prometheus: `http_server_request_duration_seconds_count` |
 | Outbox-Rückstau | Log-Meldungen des Relays; SQL: `select count(*) from outbox_event where published_at is null` |
+
+Hinweise: Der Agent steckt in jedem Image, ist aber nur aktiv, wenn `OTEL_SDK_DISABLED=false` und ein OTLP-Endpunkt gesetzt sind (Compose und Kubernetes tun das). Der Outbox-Relay erzeugt alle 500 ms einen kurzen Trace (`OutboxRelay.publishPending`); bei der Suche nach Anfragen nach Service `api-gateway` filtern.
 
 ## 5. Deployment und Rollback
 

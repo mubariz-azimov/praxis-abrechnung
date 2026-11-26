@@ -46,7 +46,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
 @SpringBootTest(
-        properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+        properties = {
+                "spring.jpa.properties.hibernate.generate_statistics=true",
+                // The statistics count every statement of the pool; keep the outbox relay quiet meanwhile.
+                "claim.messaging.relay-interval=1h"})
 @Import(IntegrationTestcontainers.class)
 class ClaimPersistenceIntegrationTest {
 

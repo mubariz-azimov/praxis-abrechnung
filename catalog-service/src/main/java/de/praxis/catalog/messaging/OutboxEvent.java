@@ -4,6 +4,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import org.springframework.data.domain.Persistable;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -11,7 +13,7 @@ import java.util.UUID;
 /** A row in the transactional outbox (ADR-0003). */
 @Entity
 @Table(name = "outbox_event")
-public class OutboxEvent {
+public class OutboxEvent implements Persistable<UUID> {
 
     @Id
     private UUID id;
@@ -36,6 +38,9 @@ public class OutboxEvent {
     @Column(name = "published_at")
     private Instant publishedAt;
 
+    @Transient
+    private boolean isNew;
+
     protected OutboxEvent() {
     }
 
@@ -48,6 +53,7 @@ public class OutboxEvent {
         this.payload = payload;
         this.traceparent = traceparent;
         this.createdAt = createdAt;
+        this.isNew = true;
     }
 
     String getAggregateId() {
@@ -72,5 +78,16 @@ public class OutboxEvent {
 
     void markPublished(Instant when) {
         this.publishedAt = when;
+    }
+
+    @Override
+    public UUID getId() {
+        return id;
+    }
+
+    /** New rows are persisted directly instead of merged, which saves a SELECT per event. */
+    @Override
+    public boolean isNew() {
+        return isNew;
     }
 }

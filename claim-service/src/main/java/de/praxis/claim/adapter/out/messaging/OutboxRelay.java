@@ -34,7 +34,8 @@ class OutboxRelay {
         this.properties = properties;
     }
 
-    @Scheduled(fixedDelayString = "${claim.messaging.relay-interval}")
+    @Scheduled(fixedDelayString = "${claim.messaging.relay-interval}",
+            initialDelayString = "${claim.messaging.relay-interval}")
     @Transactional
     public void publishPending() {
         List<OutboxEventEntity> batch = outbox.lockNextBatch(properties.relayBatchSize());
