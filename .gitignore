@@ -8,3 +8,5 @@ dist/
 *.log
 .DS_Store
 coverage/
+k8s/overlays/kind/secrets.env
+k8s/overlays/kind/*.pem

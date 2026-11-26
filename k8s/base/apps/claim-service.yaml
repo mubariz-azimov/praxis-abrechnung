@@ -1,0 +1,94 @@
+# 2 replicas: shows load balancing by the Service and the outbox relay running safely twice (SKIP LOCKED).
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: claim-service
+  labels:
+    app: claim-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: claim-service
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0   # never fewer ready pods than desired during an update
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: claim-service
+    spec:
+      enableServiceLinks: false   # otherwise KAFKA_*/POSTGRES_* service env vars leak into the containers
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: claim-service
+          image: praxis-abrechnung/claim-service
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8083
+          envFrom:
+            - configMapRef:
+                name: app-config
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: "service.instance.id=$(POD_NAME)"
+            - name: DB_URL
+              value: "jdbc:postgresql://postgres:5432/claim_db"
+            - name: DB_USERNAME
+              value: "claim"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: CLAIM_DB_PASSWORD
+            - name: CATALOG_BASE_URL
+              value: "http://catalog-service:8082"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 320Mi
+            limits:
+              cpu: "1"
+              memory: 640Mi
+          # Startup probe gives the JVM time; liveness and readiness only begin afterwards.
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 5
+          lifecycle:
+            preStop:
+              exec:
+                # Give the Service time to remove the pod from its endpoints before Spring shuts down.
+                command: ["sleep", "5"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: claim-service
+spec:
+  selector:
+    app: claim-service
+  ports:
+    - name: http
+      port: 8083
+      targetPort: http

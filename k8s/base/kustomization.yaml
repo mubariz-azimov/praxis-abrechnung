@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - infra/postgres.yaml
+  - infra/redis.yaml
+  - infra/kafka.yaml
+  - infra/mailpit.yaml
+  - infra/otel-lgtm.yaml
+  - apps/app-config.yaml
+  - apps/auth-service.yaml
+  - apps/catalog-service.yaml
+  - apps/claim-service.yaml
+  - apps/notification-service.yaml
+  - apps/api-gateway.yaml
+  - apps/frontend.yaml
+configMapGenerator:
+  # Same init script as Docker Compose (one database and user per service).
+  - name: postgres-init
+    files:
+      - ../../infra/postgres/init-databases.sh

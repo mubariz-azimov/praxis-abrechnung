@@ -8,7 +8,7 @@
 | 3 | auth-service, api-gateway, Security | erledigt |
 | 4 | Frontend | erledigt |
 | 5 | Observability, CI/CD | erledigt |
-| 6 | Kubernetes, Konzept-Landkarte, Demo-Skript, README | offen |
+| 6 | Kubernetes, Konzept-Landkarte, Demo-Skript, README | erledigt |
 
 ## Phase 0 – Dokumentation
 
@@ -95,3 +95,19 @@
 
 **Offen**
 - CI wurde noch nicht auf GitHub ausgeführt: `gh` ist auf diesem Rechner nicht angemeldet, das Repository existiert noch nicht.
+
+## Phase 6 – Kubernetes und Demo
+
+**Erledigt**
+- Kustomize-Base und kind-Overlay (`k8s/`): Deployments, Services, ConfigMap, Secrets aus Generator (zufällig erzeugt, nicht im Git), Startup-/Liveness-/Readiness-Probes, Requests und Limits, Rolling Updates, `preStop`, claim-service mit 2 Replikas, Infrastruktur als einzelne Pods.
+- `scripts/kind-up.sh`, `kind-down.sh`, `smoke-test.sh`; optionaler CI-Job `kind-smoke`.
+- `docs/10-konzept-landkarte.md`, `docs/11-demo-skript.md`, `README.md`, `k8s/README.md`.
+- Frontend zeigt Regelverstöße mit deutschen Texten.
+
+**Geprüft**
+- `./scripts/kind-up.sh` auf diesem Rechner: alle 12 Deployments ausgerollt; `smoke-test.sh` grün.
+- 4 Entscheidungen im Cluster: beide claim-service-Pods haben Outbox-Ereignisse veröffentlicht (je 2), genau 4 Mails versendet, keine Duplikate.
+
+**Offen**
+- GitHub: `gh` ist nicht angemeldet; Repository anlegen und pushen steht aus, daher lief CI noch nie auf GitHub.
+- Manueller Klicktest des Frontends im Browser.

@@ -1,0 +1,53 @@
+# Demo infrastructure: one replica, no persistence guarantees (see docs/09-bewusst-weggelassen.md).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otel-lgtm
+  labels:
+    app: otel-lgtm
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: otel-lgtm
+  template:
+    metadata:
+      labels:
+        app: otel-lgtm
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: otel-lgtm
+          image: grafana/otel-lgtm:0.41.1
+          ports:
+            - name: grafana
+              containerPort: 3000
+            - name: otlp-http
+              containerPort: 4318
+
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+
+
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: otel-lgtm
+spec:
+  selector:
+    app: otel-lgtm
+  ports:
+    - name: grafana
+      port: 3000
+      targetPort: grafana
+    - name: otlp-http
+      port: 4318
+      targetPort: otlp-http

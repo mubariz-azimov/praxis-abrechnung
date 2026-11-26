@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -89,3 +90,20 @@ jobs:
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker push "$IMAGE"
+
+  # Optional: deploys everything into a throwaway kind cluster and runs a smoke test.
+  kind-smoke:
+    needs: [java, frontend]
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: helm/kind-action@v1
+        with:
+          install_only: true
+      - run: ./scripts/kind-up.sh
+      - run: ./scripts/smoke-test.sh
+      - name: Diagnostics on failure
+        if: failure()
+        run: kubectl -n praxis get pods -o wide && kubectl -n praxis get events --sort-by=.lastTimestamp | tail -50

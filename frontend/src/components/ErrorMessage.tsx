@@ -1,5 +1,13 @@
 import { ApiError } from '../api/httpClient';
 
+/** German labels for the rule codes from the claim-service (the server message stays as detail). */
+const ruleLabel: Record<string, string> = {
+  UNKNOWN_CODE: 'Leistungscode existiert nicht im Katalog',
+  DATE_OUTSIDE_QUARTER: 'Behandlungsdatum liegt außerhalb des Quartals',
+  CODE_NOT_VALID_ON_DATE: 'Leistung ist am Behandlungsdatum nicht gültig',
+  MAX_QUANTITY_EXCEEDED: 'Höchstmenge pro Quartal überschritten',
+};
+
 /** Turns an API error into a short German message; plausibility violations are listed. */
 export function ErrorMessage({ error }: { error: unknown }) {
   if (!error) return null;
@@ -12,7 +20,9 @@ export function ErrorMessage({ error }: { error: unknown }) {
       <div className="alert" role="alert">
         <p>Die Plausibilitätsprüfung hat Fehler gefunden:</p>
         <ul>
-          {problem.violations.map((v, i) => <li key={i}>{v.message}</li>)}
+          {problem.violations.map((v, i) => (
+            <li key={i}>{ruleLabel[v.rule] ?? v.rule} <span className="muted">({v.message})</span></li>
+          ))}
         </ul>
       </div>
     );
