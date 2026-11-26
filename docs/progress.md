@@ -6,7 +6,7 @@
 | 1 | claim-service (Domäne, hexagonal), catalog-service, PostgreSQL, Redis, Compose | erledigt |
 | 2 | Kafka, Outbox, Replikat, Feign-Fallback, notification-service | erledigt |
 | 3 | auth-service, api-gateway, Security | erledigt |
-| 4 | Frontend | offen |
+| 4 | Frontend | erledigt |
 | 5 | Observability, CI/CD | offen |
 | 6 | Kubernetes, Konzept-Landkarte, Demo-Skript, README | offen |
 
@@ -63,3 +63,18 @@
 - `docker compose up`: kompletter Ablauf über das Gateway mit echten Tokens; neue Katalogposition wird beim Einreichen per Feign-Fallback (mit weitergeleitetem Token) gefunden; Refresh per Cookie.
 
 **Demo-Benutzer (nur lokal):** `praxis1` / `praxis1-demo`, `pruefer1` / `pruefer1-demo`, `admin` / `admin-demo`.
+
+## Phase 4 – Frontend
+
+**Erledigt**
+- React 19 + TypeScript + Vite 8, reines CSS (eine Akzentfarbe, Hell/Dunkel nach Systemeinstellung), keine UI-Bibliothek.
+- `HttpClient`: Access-Token nur im Speicher, bei 401 genau ein Refresh (parallele Requests teilen sich den Refresh, sonst würde die Reuse Detection die Sitzung sperren), danach Wiederholung; Sitzung nach Reload über das Refresh-Cookie.
+- Praxis: Abrechnung anlegen, Positionen hinzufügen/entfernen, Einreichen mit stabilem `Idempotency-Key` pro Abrechnung, Regelverstöße und 503 als verständliche Meldung, Verlauf. Prüfer: seitenweise Liste mit Positionen, Freigeben, Ablehnen mit Pflichtbegründung, klare Meldung bei 409. Admin: Katalogliste und Bearbeiten.
+- Docker: Build mit Node, Auslieferung mit nginx (unprivileged), `/api` wird an das Gateway weitergeleitet (gleicher Origin für das Cookie). Compose-Port 3000.
+
+**Geprüft**
+- `npm test`: 4 Vitest-Tests (Refresh und Wiederholung, ein Refresh für parallele Requests, abgelaufene Sitzung, kein Refresh bei falschem Login). `npm run build` grün.
+- Container: Seite unter http://localhost:3000 erreichbar, Login über den nginx-Proxy liefert ein Token.
+
+**Offen**
+- Ein manueller Klicktest im Browser steht aus (Browser-Automatisierung war in dieser Sitzung nicht verbunden).

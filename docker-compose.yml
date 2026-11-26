@@ -75,6 +75,13 @@ services:
       - "8025:8025"
       - "1025:1025"
 
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:8080"
+    depends_on:
+      api-gateway: { condition: service_healthy }
+
   auth-service:
     <<: *java-service
     build:
