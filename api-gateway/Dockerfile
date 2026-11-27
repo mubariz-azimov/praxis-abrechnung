@@ -4,7 +4,7 @@
 FROM eclipse-temurin:25-jdk-alpine AS build
 WORKDIR /workspace
 COPY . .
-RUN --mount=type=cache,target=/root/.m2 \
+RUN --mount=type=cache,target=/root/.m2,sharing=locked \
     ./mvnw -q -pl api-gateway -am package -DskipTests \
     && cp api-gateway/target/api-gateway-*.jar /workspace/app.jar
 
@@ -18,6 +18,6 @@ COPY --from=build /workspace/app.jar app.jar
 USER 10001
 # The agent exports nothing until OTEL_SDK_DISABLED=false and an OTLP endpoint are set (Compose, K8s).
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -javaagent:/app/opentelemetry-javaagent.jar" \
-    OTEL_api-gateway_NAME=api-gateway \
+    OTEL_SERVICE_NAME=api-gateway \
     OTEL_SDK_DISABLED=true
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
