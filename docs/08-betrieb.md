@@ -18,6 +18,7 @@ docker compose down -v           # stoppen und Daten löschen
 | Mailpit | http://localhost:8025 | – |
 | Grafana | http://localhost:3001 | anonym (Demo) |
 | Swagger UI | http://localhost:8081-8083/swagger-ui.html | Token aus Login |
+| PostgreSQL (z. B. DataGrip) | `localhost:5433`, Datenbanken `auth_db`, `catalog_db`, `claim_db`, `notification_db` | Benutzer je Service (`claim` / `claim-demo` usw.) oder `postgres` / `postgres-demo`; Port über `POSTGRES_HOST_PORT` änderbar |
 
 ## 2. Kubernetes (kind)
 
