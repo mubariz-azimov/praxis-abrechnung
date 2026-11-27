@@ -59,6 +59,11 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       # Topics are declared by the owning services (NewTopic beans), not created on first use.
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      # Persist the log (the image default is /tmp/kafka-logs inside the container).
+      # Without it, "down" empties the compacted catalog topic and the replica can no longer be rebuilt (ADR-0004).
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka-data:/var/lib/kafka/data
     ports:
       - "9094:9094"
     healthcheck:
@@ -214,3 +219,4 @@ services:
 
 volumes:
   postgres-data:
+  kafka-data:
