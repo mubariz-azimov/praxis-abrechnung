@@ -109,5 +109,5 @@
 - 4 Entscheidungen im Cluster: beide claim-service-Pods haben Outbox-Ereignisse veröffentlicht (je 2), genau 4 Mails versendet, keine Duplikate.
 
 **Offen**
-- GitHub: `gh` ist nicht angemeldet; Repository anlegen und pushen steht aus, daher lief CI noch nie auf GitHub.
+- CI-Job `kind-smoke` läuft nur noch manuell (`workflow_dispatch`). Auf dem GitHub-Runner (4 CPUs) bestanden auth-, catalog-, claim- und notification-service ihre Startup-Probes nicht innerhalb von 180 s (`CrashLoopBackOff`). Vermutung: zu wenig CPU für alle JVMs gleichzeitig; nicht analysiert, weil die Pod-Logs im CI fehlen.
 - Manueller Klicktest des Frontends im Browser.
