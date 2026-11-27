@@ -1,0 +1,9 @@
+# Grafana provisioning: loads the project's own dashboards next to the ones shipped with otel-lgtm.
+apiVersion: 1
+
+providers:
+  - name: "Praxis-Abrechnung"
+    folder: "Praxis-Abrechnung"
+    type: file
+    options:
+      path: /otel-lgtm/praxis-dashboards

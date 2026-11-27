@@ -1,0 +1,412 @@
+{
+  "uid": "praxis-overview",
+  "title": "Praxis-Abrechnung – Überblick",
+  "description": "Minimaler Überblick: Anfragen, Fehler und Antwortzeiten je Service, ohne Healthchecks (/actuator). Kopfzeile = Sicht des Nutzers (api-gateway).",
+  "tags": ["praxis-abrechnung"],
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "version": 1,
+  "time": { "from": "now-1h", "to": "now" },
+  "timepicker": {},
+  "templating": { "list": [] },
+  "annotations": { "list": [] },
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Anfragen / min · Gateway",
+      "description": "Anfragen pro Minute am api-gateway (Eingang des Systems), Durchschnitt der letzten 5 Minuten. Healthchecks ausgenommen.",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "(sum(rate(http_server_request_duration_seconds_count{service_name=\"api-gateway\", http_route!~\"/actuator.*\"}[5m])) * 60) or vector(0)",
+          "legendFormat": "Anfragen/min"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 1,
+          "color": { "mode": "fixed", "fixedColor": "#338ced" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "#338ced", "value": null }] }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Serverfehler (5xx) · Gateway",
+      "description": "Anteil der Antworten mit Status 5xx am api-gateway, letzte 5 Minuten. 4xx (z. B. 422 Regelverstoß, 401) sind fachlich erwartet und hier nicht enthalten. Grün = 0 %, Rot = mindestens ein Serverfehler.",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "((sum(rate(http_server_request_duration_seconds_count{service_name=\"api-gateway\", http_route!~\"/actuator.*\", http_response_status_code=~\"5..\"}[5m])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{service_name=\"api-gateway\", http_route!~\"/actuator.*\"}[5m])) * 100) or vector(0)",
+          "legendFormat": "5xx"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "#0aac23", "value": null },
+              { "color": "#dc3c3d", "value": 0.001 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "p95 Antwortzeit · Ziel < 300 ms",
+      "description": "95 % der Anfragen am api-gateway sind schneller als dieser Wert (letzte 5 Minuten). Ziel aus NFR-01: unter 300 ms. Grün = Ziel erreicht, Rot = verfehlt.",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{service_name=\"api-gateway\", http_route!~\"/actuator.*\"}[5m]))) * 1000",
+          "legendFormat": "p95"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 0,
+          "noValue": "keine Anfragen",
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "#0aac23", "value": null },
+              { "color": "#dc3c3d", "value": 300 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Services aktiv · von 5",
+      "description": "Wie viele der fünf Java-Services in den letzten Minuten Telemetrie gesendet haben. Fällt ein Service aus, sinkt der Wert nach etwa 5 Minuten.",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "count(count by (service_name) (target_info{service_name=~\"api-gateway|auth-service|catalog-service|claim-service|notification-service\"})) or vector(0)",
+          "legendFormat": "aktiv"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "#dc3c3d", "value": null },
+              { "color": "#0aac23", "value": 5 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Anfragen pro Sekunde je Service",
+      "description": "Eingehende HTTP-Anfragen je Service, gleitender Durchschnitt über 5 Minuten, ohne Healthchecks. Das api-gateway zählt jede Anfrage einmal, der Ziel-Service ein zweites Mal.",
+      "gridPos": { "x": 0, "y": 5, "w": 12, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by (service_name) (rate(http_server_request_duration_seconds_count{http_route!~\"/actuator.*\"}[5m]))",
+          "legendFormat": "{{service_name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "decimals": 2,
+          "min": 0,
+          "color": { "mode": "fixed", "fixedColor": "#9c9c9c" },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisSoftMin": 0,
+            "axisBorderShow": false,
+            "axisPlacement": "left",
+            "axisLabel": "",
+            "gradientMode": "none",
+            "stacking": { "mode": "none", "group": "A" },
+            "thresholdsStyle": { "mode": "off" }
+          }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "api-gateway" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#338ced" } }] },
+          { "matcher": { "id": "byName", "options": "auth-service" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#e76624" } }] },
+          { "matcher": { "id": "byName", "options": "catalog-service" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#00a888" } }] },
+          { "matcher": { "id": "byName", "options": "claim-service" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#d28e05" } }] },
+          { "matcher": { "id": "byName", "options": "notification-service" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#e24d8b" } }] }
+        ]
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "p95 Antwortzeit je Service · Ziel < 300 ms",
+      "description": "95 % der Anfragen je Service sind schneller als dieser Wert (5-Minuten-Fenster, ohne Healthchecks). Die rote gestrichelte Linie ist das Ziel aus NFR-01. Lücken bedeuten: in diesem Zeitraum keine Anfragen.",
+      "gridPos": { "x": 12, "y": 5, "w": 12, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "histogram_quantile(0.95, sum by (le, service_name) (rate(http_server_request_duration_seconds_bucket{http_route!~\"/actuator.*\"}[5m]))) * 1000",
+          "legendFormat": "{{service_name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 0,
+          "min": 0,
+          "color": { "mode": "fixed", "fixedColor": "#9c9c9c" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "transparent", "value": null },
+              { "color": "#dc3c3d", "value": 300 }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisSoftMin": 0,
+            "axisSoftMax": 400,
+            "axisBorderShow": false,
+            "axisPlacement": "left",
+            "axisLabel": "",
+            "gradientMode": "none",
+            "stacking": { "mode": "none", "group": "A" },
+            "thresholdsStyle": { "mode": "dashed" }
+          }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "api-gateway" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#338ced" } }] },
+          { "matcher": { "id": "byName", "options": "auth-service" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#e76624" } }] },
+          { "matcher": { "id": "byName", "options": "catalog-service" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#00a888" } }] },
+          { "matcher": { "id": "byName", "options": "claim-service" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#d28e05" } }] },
+          { "matcher": { "id": "byName", "options": "notification-service" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#e24d8b" } }] }
+        ]
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Endpunkte im gewählten Zeitraum",
+      "description": "Jede Zeile ist ein Endpunkt. Anfragen, Client-Fehler (4xx), Serverfehler (5xx) und p95-Antwortzeit über den oben gewählten Zeitraum. Beim api-gateway steht als Route der Ziel-Service.",
+      "gridPos": { "x": 0, "y": 14, "w": 24, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "round(sum by (service_name, http_request_method, http_route) (increase(http_server_request_duration_seconds_count{http_route!~\"/actuator.*\"}[$__range])))",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "round(sum by (service_name, http_request_method, http_route) (increase(http_server_request_duration_seconds_count{http_route!~\"/actuator.*\", http_response_status_code=~\"4..\"}[$__range]))) or (sum by (service_name, http_request_method, http_route) (increase(http_server_request_duration_seconds_count{http_route!~\"/actuator.*\"}[$__range])) * 0)",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "C",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "round(sum by (service_name, http_request_method, http_route) (increase(http_server_request_duration_seconds_count{http_route!~\"/actuator.*\", http_response_status_code=~\"5..\"}[$__range]))) or (sum by (service_name, http_request_method, http_route) (increase(http_server_request_duration_seconds_count{http_route!~\"/actuator.*\"}[$__range])) * 0)",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "D",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "histogram_quantile(0.95, sum by (le, service_name, http_request_method, http_route) (rate(http_server_request_duration_seconds_bucket{http_route!~\"/actuator.*\"}[$__range]))) * 1000",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        { "id": "merge", "options": {} },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": { "Time": true },
+            "indexByName": {
+              "service_name": 0,
+              "http_request_method": 1,
+              "http_route": 2,
+              "Value #A": 3,
+              "Value #B": 4,
+              "Value #C": 5,
+              "Value #D": 6
+            },
+            "renameByName": {
+              "service_name": "Service",
+              "http_request_method": "Methode",
+              "http_route": "Route",
+              "Value #A": "Anfragen",
+              "Value #B": "4xx",
+              "Value #C": "5xx",
+              "Value #D": "p95"
+            }
+          }
+        },
+        { "id": "sortBy", "options": { "sort": [{ "field": "Anfragen", "desc": true }] } }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false },
+          "color": { "mode": "fixed", "fixedColor": "text" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "text", "value": null }] }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Anfragen" }, "properties": [{ "id": "decimals", "value": 0 }, { "id": "custom.width", "value": 110 }] },
+          { "matcher": { "id": "byName", "options": "4xx" }, "properties": [{ "id": "decimals", "value": 0 }, { "id": "custom.width", "value": 90 }] },
+          {
+            "matcher": { "id": "byName", "options": "5xx" },
+            "properties": [
+              { "id": "decimals", "value": 0 },
+              { "id": "custom.width", "value": 90 },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "color", "value": { "mode": "thresholds" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "text", "value": null }, { "color": "#dc3c3d", "value": 1 }] } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "p95" },
+            "properties": [
+              { "id": "unit", "value": "ms" },
+              { "id": "decimals", "value": 0 },
+              { "id": "custom.width", "value": 110 },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "color", "value": { "mode": "thresholds" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "text", "value": null }, { "color": "#dc3c3d", "value": 300 }] } }
+            ]
+          },
+          { "matcher": { "id": "byName", "options": "Methode" }, "properties": [{ "id": "custom.width", "value": 90 }] },
+          { "matcher": { "id": "byName", "options": "Service" }, "properties": [{ "id": "custom.width", "value": 190 }] }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": { "show": false, "reducer": ["sum"], "fields": "" }
+      }
+    },
+    {
+      "id": 8,
+      "type": "logs",
+      "title": "Warnungen und Fehler · alle Services",
+      "description": "Log-Zeilen mit Level WARN oder ERROR aus Loki, neueste oben. Aufklappen zeigt die trace_id; von dort führt ein Link direkt zum Trace in Tempo.",
+      "gridPos": { "x": 0, "y": 23, "w": 24, "h": 10 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "{service_name=~\".+\"} | severity_text=~\"WARN|ERROR\"",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      }
+    }
+  ]
+}

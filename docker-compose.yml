@@ -83,6 +83,10 @@ services:
 
   otel-lgtm:
     image: grafana/otel-lgtm:0.41.1
+    volumes:
+      # Project dashboard "Praxis-Abrechnung – Überblick" (folder Praxis-Abrechnung in Grafana).
+      - ./infra/grafana/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/praxis.yaml:ro
+      - ./infra/grafana/dashboards:/otel-lgtm/praxis-dashboards:ro
     ports:
       - "3001:3000"   # Grafana
       - "4317:4317"   # OTLP gRPC
