@@ -16,7 +16,7 @@
 
 **Geprüft:** Versionen auf Maven Central am 26.11.2026 (ADR-0008). Diagramme als Mermaid.
 
-**Offen:** `docs/10-konzept-landkarte.md`, `docs/11-demo-skript.md`, `README.md` folgen in Phase 6. `08-betrieb.md` wird mit Phase 5/6 präzisiert.
+**Offen:** `docs/10-konzept-landkarte.md`, `README.md` folgen in Phase 6. `08-betrieb.md` wird mit Phase 5/6 präzisiert.
 
 ## Phase 1 – Kerndomäne
 
@@ -101,7 +101,7 @@
 **Erledigt**
 - Kustomize-Base und kind-Overlay (`k8s/`): Deployments, Services, ConfigMap, Secrets aus Generator (zufällig erzeugt, nicht im Git), Startup-/Liveness-/Readiness-Probes, Requests und Limits, Rolling Updates, `preStop`, claim-service mit 2 Replikas, Infrastruktur als einzelne Pods.
 - `scripts/kind-up.sh`, `kind-down.sh`, `smoke-test.sh`; optionaler CI-Job `kind-smoke`.
-- `docs/10-konzept-landkarte.md`, `docs/11-demo-skript.md`, `README.md`, `k8s/README.md`.
+- `docs/10-konzept-landkarte.md`, `README.md`, `k8s/README.md`.
 - Frontend zeigt Regelverstöße mit deutschen Texten.
 
 **Geprüft**

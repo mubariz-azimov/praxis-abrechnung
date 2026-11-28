@@ -74,6 +74,5 @@ cd frontend && npm ci && npm test      # Frontend
 | [08 Betrieb](docs/08-betrieb.md) | Start, Konfiguration, Observability, Runbook |
 | [09 Bewusst weggelassen](docs/09-bewusst-weggelassen.md) | Was ein echtes System zusätzlich bräuchte |
 | [10 Konzept-Landkarte](docs/10-konzept-landkarte.md) | Jedes Konzept mit Dateipfad und Erklärung |
-| [11 Demo-Skript](docs/11-demo-skript.md) | 15-Minuten-Demo inkl. Fehlerszenarien |
 | [Architekturregeln](docs/architecture-constraints.md), [CLAUDE.md](CLAUDE.md) | Regeln für Entwickler und KI-Agenten |
 | [Fortschritt](docs/progress.md) | Stand pro Phase |
