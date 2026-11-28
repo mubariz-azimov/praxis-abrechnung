@@ -13,7 +13,7 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/claim_db}
     username: ${DB_USERNAME:claim}
-    password: ${DB_PASSWORD:claim}
+    password: ${DB_PASSWORD:claim-demo}
   jpa:
     open-in-view: false
     hibernate:

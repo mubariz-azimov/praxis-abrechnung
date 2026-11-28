@@ -10,7 +10,7 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/notification_db}
     username: ${DB_USERNAME:notification}
-    password: ${DB_PASSWORD:notification}
+    password: ${DB_PASSWORD:notification-demo}
   jpa:
     open-in-view: false
     hibernate:

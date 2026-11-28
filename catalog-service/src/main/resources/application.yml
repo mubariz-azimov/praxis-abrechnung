@@ -13,7 +13,7 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/catalog_db}
     username: ${DB_USERNAME:catalog}
-    password: ${DB_PASSWORD:catalog}
+    password: ${DB_PASSWORD:catalog-demo}
   jpa:
     open-in-view: false
     hibernate:
